@@ -81,6 +81,7 @@
 #include "Enhancements/randomizer/draw.h"
 #include <libultraship/libultraship.h>
 #include <libultraship/controller/controldeck/ControlDeck.h>
+#include <libultraship/controller/controldevice/controller/mapping/ControllerDefaultMappings.h>
 #include <fast/resource/ResourceType.h>
 
 // Resource Types/Factories
@@ -317,10 +318,71 @@ static void ApplyPyraDefaults() {
         CVarSetInteger(CVAR_MSAA_VALUE, 1);
     }
 
+    // Control settings to go with PyraControllerDefaultMappings(): ocarina, pause menu and text on the d-pad,
+    // and the right nub looks around (free look).
+    for (const char* cvar : { CVAR_SETTING("CustomOcarina.Dpad"), CVAR_SETTING("DPadOnPause"),
+                              CVAR_SETTING("DpadInText"), CVAR_SETTING("FreeLook.Enabled") }) {
+        if (unset(cvar)) {
+            CVarSetInteger(cvar, 1);
+        }
+    }
+    if (unset(CVAR_SETTING("AutoCaptureMouse"))) {
+        CVarSetInteger(CVAR_SETTING("AutoCaptureMouse"), 0);
+    }
+
     // Persist immediately rather than waiting for a clean shutdown, so the
     // values are visible in the settings menu on this first run and survive a
     // crash or a kill.
     CVarSave();
+}
+
+// First-run bindings for the Pyra's own controls (the "pyraInput Gamepad" that funkeymonkey exports).
+// Only used when port 1 has no saved config. The pyraInput keyboard keys that mirror the game buttons
+// are left unbound, except where a button has no gamepad equivalent: I and II (Insert/Delete) are not
+// in SDL's mapping for the device.
+static std::shared_ptr<LUS::ControllerDefaultMappings> PyraControllerDefaultMappings() {
+    constexpr auto kbInsert = static_cast<Ship::KbScancode>(338);
+    constexpr auto kbDelete = static_cast<Ship::KbScancode>(339);
+    return std::make_shared<LUS::ControllerDefaultMappings>(
+        std::unordered_map<CONTROLLERBUTTONS_T, std::unordered_set<Ship::KbScancode>>({
+            { BTN_DRIGHT, { Ship::KbScancode::LUS_KB_ARROWKEY_RIGHT } },
+            { BTN_CUP, { kbInsert } },
+            { BTN_CDOWN, { kbDelete } },
+        }),
+        // No keyboard stick: a non-empty map with nothing in it, since an empty one means "upstream defaults".
+        std::unordered_map<Ship::StickIndex, std::vector<std::pair<Ship::Direction, Ship::KbScancode>>>({
+            { Ship::LEFT_STICK, {} },
+        }),
+        std::unordered_map<CONTROLLERBUTTONS_T, std::unordered_set<SDL_GameControllerButton>>({
+            { BTN_A, { SDL_CONTROLLER_BUTTON_X } },
+            { BTN_B, { SDL_CONTROLLER_BUTTON_A } },
+            { BTN_CRIGHT, { SDL_CONTROLLER_BUTTON_B } },
+            { BTN_CLEFT, { SDL_CONTROLLER_BUTTON_Y } },
+            { BTN_START, { SDL_CONTROLLER_BUTTON_START } },
+            { BTN_L, { SDL_CONTROLLER_BUTTON_LEFTSHOULDER } },
+            { BTN_DUP, { SDL_CONTROLLER_BUTTON_DPAD_UP } },
+            { BTN_DDOWN, { SDL_CONTROLLER_BUTTON_DPAD_DOWN } },
+            { BTN_DLEFT, { SDL_CONTROLLER_BUTTON_DPAD_LEFT } },
+        }),
+        std::unordered_map<Ship::StickIndex, std::vector<std::pair<Ship::Direction, SDL_GameControllerButton>>>(),
+        std::unordered_map<CONTROLLERBUTTONS_T, std::vector<std::pair<SDL_GameControllerAxis, int32_t>>>({
+            { BTN_Z, { { SDL_CONTROLLER_AXIS_TRIGGERLEFT, 1 } } },
+            { BTN_R, { { SDL_CONTROLLER_AXIS_TRIGGERRIGHT, 1 } } },
+        }),
+        // Left nub is the analog stick; right nub is the right stick, which free look uses.
+        std::unordered_map<Ship::StickIndex,
+                           std::vector<std::pair<Ship::Direction, std::pair<SDL_GameControllerAxis, int32_t>>>>({
+            { Ship::LEFT_STICK,
+              { { Ship::LEFT, { SDL_CONTROLLER_AXIS_LEFTX, -1 } },
+                { Ship::RIGHT, { SDL_CONTROLLER_AXIS_LEFTX, 1 } },
+                { Ship::UP, { SDL_CONTROLLER_AXIS_LEFTY, -1 } },
+                { Ship::DOWN, { SDL_CONTROLLER_AXIS_LEFTY, 1 } } } },
+            { Ship::RIGHT_STICK,
+              { { Ship::LEFT, { SDL_CONTROLLER_AXIS_RIGHTX, -1 } },
+                { Ship::RIGHT, { SDL_CONTROLLER_AXIS_RIGHTX, 1 } },
+                { Ship::UP, { SDL_CONTROLLER_AXIS_RIGHTY, -1 } },
+                { Ship::DOWN, { SDL_CONTROLLER_AXIS_RIGHTY, 1 } } } },
+        }));
 }
 #endif
 
@@ -339,7 +401,7 @@ OTRGlobals::OTRGlobals() {
     ApplyPyraDefaults();
 #endif
 
-    auto controlDeck = std::make_shared<LUS::ControlDeck>(std::vector<CONTROLLERBUTTONS_T>({
+    const std::vector<CONTROLLERBUTTONS_T> additionalBitmasks({
         BTN_CUSTOM_MODIFIER1,
         BTN_CUSTOM_MODIFIER2,
         BTN_CUSTOM_OCARINA_NOTE_D4,
@@ -350,7 +412,28 @@ OTRGlobals::OTRGlobals() {
         BTN_CUSTOM_OCARINA_DISABLE_SONGS,
         BTN_CUSTOM_OCARINA_PITCH_UP,
         BTN_CUSTOM_OCARINA_PITCH_DOWN,
-    }));
+    });
+#ifdef PYRA
+    auto controlDeck = std::make_shared<LUS::ControlDeck>(additionalBitmasks, PyraControllerDefaultMappings(),
+                                                          std::unordered_map<CONTROLLERBUTTONS_T, std::string>({
+                                                              { BTN_A, "A" },
+                                                              { BTN_B, "B" },
+                                                              { BTN_L, "L" },
+                                                              { BTN_R, "R" },
+                                                              { BTN_Z, "Z" },
+                                                              { BTN_START, "Start" },
+                                                              { BTN_CLEFT, "CLeft" },
+                                                              { BTN_CRIGHT, "CRight" },
+                                                              { BTN_CUP, "CUp" },
+                                                              { BTN_CDOWN, "CDown" },
+                                                              { BTN_DLEFT, "DLeft" },
+                                                              { BTN_DRIGHT, "DRight" },
+                                                              { BTN_DUP, "DUp" },
+                                                              { BTN_DDOWN, "DDown" },
+                                                          }));
+#else
+    auto controlDeck = std::make_shared<LUS::ControlDeck>(additionalBitmasks);
+#endif
     context->InitControlDeck(controlDeck);
     context->InitResourceManager({ portArchivePath }, {}, 3, true);
     context->InitConsole();
