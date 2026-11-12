@@ -96,14 +96,20 @@ build is for Debian 13 (trixie) only. You also need your own legally dumped ROM
      some of this, not all of it.
    - **Sound** (fix 9). The image ships with the audio outputs switched off.
 
-   Optional: `pyra-soh` (see step 4) and the thermal and charging fixes.
-2. **Get the game.** Download `soh-pyra.tar.gz`, or build it yourself (below). The archive holds
+   Optional: `pyra-soh` (see step 5) and the thermal and charging fixes.
+2. **Install the runtime libraries.** On the Pyra, run:
+   ```sh
+   sudo apt install libsdl2-2.0-0 libzip5 libtinyxml2-11 libspdlog1.15 libfmt10 \
+       libogg0 libvorbisfile3 libopusfile0 libpng16-16t64
+   ```
+   If the game fails with `error while loading shared libraries`, one of these is missing.
+3. **Get the game.** Download `soh-pyra.tar.gz`, or build it yourself (below). The archive holds
    `soh.elf`, `soh.o2r` and the extractor's `assets/` folder.
-3. **Add your ROM.** Unpack the archive to `~/soh-pyra` on the Pyra and put your ROM in the same
+4. **Add your ROM.** Unpack the archive to `~/soh-pyra` on the Pyra and put your ROM in the same
    folder. On first launch the game asks to make `oot.o2r` from it. This takes about 2.5 minutes.
    If you use `pyra-soh`, you need a version with the first-launch check (commit `9c24c9a` or
    later). Older versions refuse to start without `oot.o2r`.
-4. **Start the game** with `pyra-soh` from dragonbox-pyra, or by hand. The launcher points SDL at the
+5. **Start the game** with `pyra-soh` from dragonbox-pyra, or by hand. The launcher points SDL at the
    SGX driver, starts the game from its own directory (where the game looks for saves and config)
    and pins the CPU at 750 MHz, which is the clock the 30 fps figures were measured at. To launch
    by hand, run
