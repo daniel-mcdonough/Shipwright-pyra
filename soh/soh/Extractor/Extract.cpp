@@ -45,6 +45,7 @@
 
 #include <array>
 #include <fstream>
+#include <algorithm>
 #include <filesystem>
 #include <unordered_map>
 #include <string>
@@ -318,13 +319,20 @@ bool Extractor::GetRomPathFromBox() {
     }
     mCurrentRomPath = nameBuffer;
 #else
+    // zenity 4 is GTK4, which sets up EGL; on the Pyra that loads the SGX driver, which prints
+    // "DRI3 1.0" and friends to stdout ahead of the chosen path. Keep the dialog off GL (GTK 4.16+),
+    // and only accept a line that names a real file.
+    setenv("GDK_DISABLE", "gl", 0);
     auto selection = pfd::open_file("Select a file", mSearchPath, { "N64 Roms", "*.z64 *.n64 *.v64" }).result();
 
-    if (selection.empty()) {
+    std::error_code ec;
+    auto rom = std::find_if(selection.begin(), selection.end(),
+                            [&ec](const std::string& line) { return std::filesystem::is_regular_file(line, ec); });
+    if (rom == selection.end()) {
         return false;
     }
 
-    mCurrentRomPath = selection[0];
+    mCurrentRomPath = *rom;
 #endif
     mCurRomSize = GetCurRomSize();
     return true;
