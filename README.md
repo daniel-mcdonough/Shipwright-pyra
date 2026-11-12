@@ -112,9 +112,8 @@ build is for Debian 13 (trixie) only. You also need your own legally dumped ROM
 5. **Start the game** with `pyra-soh` from dragonbox-pyra, or by hand. The launcher points SDL at the
    SGX driver, starts the game from its own directory (where the game looks for saves and config)
    and pins the CPU at 750 MHz, which is the clock the 30 fps figures were measured at. To launch
-   by hand, run
-   `cd ~/soh-pyra && SDL_VIDEO_X11_FORCE_EGL=1 SDL_VIDEO_GL_DRIVER=/opt/omap5-sgx-ddk-um-linux/lib/libGLESv2.so.1 ./soh.elf`
-   from a logged-in desktop session.
+   by hand, run `cd ~/soh-pyra && ./soh.elf` from a logged-in desktop session (over ssh, add
+   `DISPLAY=:0`). The game points SDL at the SGX driver itself.
 
 **Building it yourself.** You need an x86_64 Linux PC with Docker.
 1. **Get the GPU driver for linking.** The linker needs the driver's `libGLESv2.so.1`. Extract the
