@@ -42,6 +42,12 @@
 #include <stdlib.h>
 
 #include <SDL2/SDL_messagebox.h>
+#ifndef _WIN32
+#include <SDL2/SDL_events.h>
+#include <SDL2/SDL_keyboard.h>
+#include <SDL2/SDL_mouse.h>
+#include <SDL2/SDL_video.h>
+#endif
 
 #include <array>
 #include <fstream>
@@ -323,7 +329,26 @@ bool Extractor::GetRomPathFromBox() {
     // "DRI3 1.0" and friends to stdout ahead of the chosen path. Keep the dialog off GL (GTK 4.16+),
     // and only accept a line that names a real file.
     setenv("GDK_DISABLE", "gl", 0);
-    auto selection = pfd::open_file("Select a file", mSearchPath, { "N64 Roms", "*.z64 *.n64 *.v64" }).result();
+
+    // This runs on the main thread from an ImGui button. SDL grabbed the pointer on the press and lets
+    // go when it sees the release, so blocking here without pumping events left the whole desktop
+    // unclickable. The portal's dialog also has no parent, so the window manager stacked it under
+    // the focused game window; get the game out of its way until it closes.
+    SDL_Window* gameWindow = SDL_GetKeyboardFocus();
+    if (gameWindow == nullptr) {
+        gameWindow = SDL_GetMouseFocus();
+    }
+    if (gameWindow != nullptr) {
+        SDL_MinimizeWindow(gameWindow);
+    }
+    pfd::open_file dialog("Select a file", mSearchPath, { "N64 Roms", "*.z64 *.n64 *.v64" });
+    while (!dialog.ready()) {
+        SDL_PumpEvents();
+    }
+    auto selection = dialog.result();
+    if (gameWindow != nullptr) {
+        SDL_RestoreWindow(gameWindow);
+    }
 
     std::error_code ec;
     auto rom = std::find_if(selection.begin(), selection.end(),
