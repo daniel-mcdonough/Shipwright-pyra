@@ -54,7 +54,9 @@ class Menu : public GuiWindow {
     };
 
   private:
-    bool allowPopout = true; // PortNote: should be set to false on small screen ports
+    // PortNote: should be set to false on small screen ports. On the Pyra the popped-out menu showed in the
+    // taskbar but never on screen, and with it gone there was no way back into the menu.
+    bool allowPopout = false;
     bool popped;
     ImVec2 poppedSize;
     ImVec2 poppedPos;
