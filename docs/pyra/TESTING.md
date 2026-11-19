@@ -959,3 +959,54 @@ arm values. An A/B cannot answer this: it sets the CVar itself.
 | [09](09-benchmark-harness.md) | the harness: design, validation, every env var, the fixtures. |
 | [08](08-optimisation-opportunities.md) | results, and §8.18 on why one fixture is not a measurement. |
 | [10](10-save-file-corruption.md) | the save bug and `fdguard.c`. |
+
+## 8. Packaging a real install
+
+This is a separate build from everything above - §1's deploy puts `soh.elf` next to
+`oot.o2r`/`soh.o2r`/`assets/` and relies on the game resolving paths relative to the
+current directory and argv0, which only works because it's launched that way. An
+installed package can't rely on that, so it needs two flags:
+
+- `-DNON_PORTABLE=ON` - makes `Context::GetAppDirectoryPath()` (saves, config, o2r
+  lookup) resolve through SDL's pref path instead of falling back to `.`, so those
+  land under `~/.local/share/soh` regardless of where the binary sits.
+- `-DCMAKE_INSTALL_PREFIX=/usr/lib/soh-pyra` - `NON_PORTABLE` also pins
+  `Context::GetAppBundlePath()` (where the extractor finds `assets/xml` to turn a
+  ROM into `oot.o2r`) to this fixed path instead of reading it off `/proc/self/exe`.
+  It must equal wherever `package.sh` installs `soh.elf` - see its header comment,
+  not duplicated here, before changing either one.
+
+Don't add either flag to a benchmark build - it would change where `bench.sh deploy`
+needs to put its files for no benchmarking benefit.
+
+```sh
+PYRA_BUILD_DIR=build-pyra-release ./scripts/pyra/build.sh configure \
+    -DNON_PORTABLE=ON -DCMAKE_INSTALL_PREFIX=/usr/lib/soh-pyra
+PYRA_BUILD_DIR=build-pyra-release ./scripts/pyra/build.sh build -j"$(nproc)"
+
+# soh.o2r is this port's own asset set (--norom), not ROM data, so it's generated
+# once here (same as CI's generate-soh-otr job) and shipped in the package - only
+# oot.o2r still needs the owner's ROM, at first run on the device.
+cmake --no-warn-unused-cli -H. -Bbuild-native -GNinja -DCMAKE_BUILD_TYPE:STRING=Release
+cmake --build build-native --target GenerateSohOtr -j"$(nproc)"   # writes ./soh.o2r
+
+./scripts/pyra/package.sh                 # writes _packages/soh-pyra_<version>_armhf.deb
+```
+
+`package.sh` hand-assembles the `.deb` (control file, `soh.o2r`, the extractor's
+`assets/xml`, `/usr/games/soh` launcher wrapper, desktop entry, icon) and runs
+`dpkg-deb` inside the same cross container used to build, rather than a
+`dpkg-buildpackage` source build - the PowerVR DDK the binary links against is
+mounted into that container from outside the repo, so a stock Debian builder can't
+reproduce the build anyway. Its `Depends:` line was read off the binary's actual
+`NEEDED` entries and resolved against the container's
+own `dpkg` database, not guessed - trixie's t64 ABI transition renamed several of
+these from what an older release would use.
+
+Install on the device with `sudo apt install ./soh-pyra_<version>_armhf.deb`; apt
+pulls in the runtime libs (this is what makes `libzip.so.5: cannot open shared
+object file` go away for good - the package declares `libzip5` instead of
+assuming it's already on the device). The `soh` launcher copies the bundled
+`soh.o2r` into `~/.local/share/soh` on first run (never overwriting one already
+there); a ROM of your own is still needed to generate `oot.o2r` there too, since
+that's game data this package can't ship or produce on its own.

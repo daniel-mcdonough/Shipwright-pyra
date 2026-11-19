@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Ship of Harkinian
+Comment=Ocarina of Time port, packaged for the Pyra
+Exec=/usr/games/soh
+Icon=soh-pyra
+Terminal=false
+Categories=Game;
