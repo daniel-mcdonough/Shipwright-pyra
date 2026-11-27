@@ -14,9 +14,17 @@
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-IMAGE=soh-pyra-cross
+# PYRA_DEBIAN=bookworm: the Debian 12 image (glibc 2.36) the DBP is built in, for
+# the stock bookworm card. Run `image` once with it set; the default tree becomes
+# build-pyra-bookworm so it never mixes with the trixie objects.
+DEBIAN="${PYRA_DEBIAN:-trixie}"
+case "$DEBIAN" in
+  trixie)   IMAGE=soh-pyra-cross;          DEFAULT_DIR=build-pyra ;;
+  bookworm) IMAGE=soh-pyra-cross-bookworm; DEFAULT_DIR=build-pyra-bookworm ;;
+  *) echo "unknown PYRA_DEBIAN: $DEBIAN (trixie|bookworm)" >&2; exit 1 ;;
+esac
 # PYRA_BUILD_DIR: a second tree beside build-pyra, e.g. the counter-free harness build (report 12).
-BUILD_DIR="${PYRA_BUILD_DIR:-build-pyra}"
+BUILD_DIR="${PYRA_BUILD_DIR:-$DEFAULT_DIR}"
 # Proprietary PowerVR SGX driver (TI TSPA licence), needed only so the linker can
 # resolve libGLESv2.so.1; the binary loads the Pyra's own copy at runtime. Kept
 # outside the repo and mounted read-only. CI points this at the stock .deb.
@@ -35,7 +43,8 @@ run() {
 
 case "${1:-build}" in
   image)
-    docker build -t "$IMAGE" -f "$REPO/scripts/pyra/Dockerfile" "$REPO/scripts/pyra"
+    docker build -t "$IMAGE" --build-arg DEBIAN="$DEBIAN" \
+      -f "$REPO/scripts/pyra/Dockerfile" "$REPO/scripts/pyra"
     ;;
   configure)
     [[ -d "$DDK/lib" ]] || { echo "PowerVR DDK not found at $DDK" >&2
