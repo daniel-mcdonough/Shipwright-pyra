@@ -1,0 +1,29 @@
+#!/bin/sh
+# Launcher inside the soh-pyra DBP (scripts/pyra/package-dbp.sh). Also runs from an
+# unpacked copy of the image: ./soh-pyra.launch
+#
+# dbp-run mounts the image, overlays the package's appdata folder on it (the union
+# dir: writable and persistent) and runs this with DBP_IMAGE_DIR and DBP_UNION_DIR
+# set. soh.elf is a portable build: it reads soh.o2r and the extractor's assets/
+# beside itself (Context::GetAppBundlePath, /proc/self/exe) and keeps saves,
+# config and the oot.o2r it extracts in SHIP_HOME - here the union dir, so they
+# land in dragonbox/appdata/soh-pyra and survive package upgrades.
+HERE="${DBP_IMAGE_DIR:-$(cd "$(dirname "$0")" && pwd)}"
+DATA="${DBP_UNION_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/soh-pyra}"
+
+# dbp-run's run_script already adds lib/ (/etc/dbp/run_script); this is for unpacked
+# runs. lib/ holds the bookworm libraries trixie doesn't have, and the SGX window
+# system with its double close removed (package-dbp.sh).
+case ":$LD_LIBRARY_PATH:" in
+  *":$HERE/lib:"*) ;;
+  *) export LD_LIBRARY_PATH="$HERE/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" ;;
+esac
+
+# Without SDL_VIDEO_GL_DRIVER, SDL loads glvnd's libGLESv2.so.2, which is Mesa
+# llvmpipe: it runs, in software. Same override as soh-launch.sh and bench.sh.
+export SDL_VIDEO_X11_FORCE_EGL=1
+export SDL_VIDEO_GL_DRIVER=/opt/omap5-sgx-ddk-um-linux/lib/libGLESv2.so.1
+
+export SHIP_HOME="$DATA"
+mkdir -p "$DATA" && cd "$DATA" || exit 1
+exec "$HERE/soh.elf" "$@"

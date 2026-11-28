@@ -1,0 +1,20 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Categories=Game;AdventureGame;
+Name=Ship of Harkinian
+Comment=Ocarina of Time PC port, tuned for the Pyra
+Exec=soh-pyra.launch
+Icon=icon.png
+Terminal=false
+StartupNotify=false
+
+[Package Entry]
+Id=soh-pyra
+Name=Ship of Harkinian
+Arch=armhf
+Exec=soh-pyra.launch
+Version=@VERSION@
+Appdata=soh-pyra
+Icon=icon.png
+SysDependency=libsdl2-2.0-0;libpng16-16;zlib1g;libbz2-1.0;libogg0;libvorbisfile3;libopusfile0;libssl3;omap5-sgx-ddk-um-linux

@@ -1010,3 +1010,36 @@ assuming it's already on the device). The `soh` launcher copies the bundled
 `soh.o2r` into `~/.local/share/soh` on first run (never overwriting one already
 there); a ROM of your own is still needed to generate `oot.o2r` there too, since
 that's game data this package can't ship or produce on its own.
+
+### 8.1 The DBP (Pyra app store)
+
+The store (pyra-handheld.com/repo/apps) takes DBPs, and the stock card is bookworm,
+which can't load the trixie binary above (GLIBC_2.38, trixie SONAMEs). So the DBP is
+a third build: the bookworm image, and *portable* - a DBP has no fixed install path,
+so `soh.elf` reads `soh.o2r` and `assets/` beside itself (`/proc/self/exe`), and
+the launcher points `SHIP_HOME` at the package's appdata.
+
+```sh
+PYRA_DEBIAN=bookworm ./scripts/pyra/build.sh image          # once
+PYRA_DEBIAN=bookworm ./scripts/pyra/build.sh configure -DNON_PORTABLE=OFF
+PYRA_DEBIAN=bookworm ./scripts/pyra/build.sh build -j"$(nproc)"
+./scripts/pyra/package-dbp.sh             # writes _packages/soh-pyra_<version>.dbp
+```
+
+`package-dbp.sh` needs `soh.o2r` (as above) and the stock bookworm
+`dri3wsegl-pyra_0.5_armhf.deb` (`WSEGL_DEB=`; it's in the packages.pyra-handheld.com
+mirror). Its header says what goes into `lib/` and why.
+
+Installing on a card by hand: copy the file to `/dragonbox/packages/.soh-pyra.dbp`,
+`mv` it to `soh-pyra.dbp`, then `sudo systemctl restart dbpd` (it only scans at
+start). Never overwrite a DBP while it's mounted (game running): that killed a
+running game in the mupen64 project. The menu entry and `/usr/local/games/soh-pyra.launch`
+appear after the restart. Data lives in `/dragonbox/appdata/soh-pyra`; a ROM put
+there is offered by the extractor on first run ("ROMs found in application
+directory").
+
+Checked 2026-11-28 on the trixie card (13.8): runs from the menu wrapper with the
+four bundled libraries and the fixed WSEGL loaded from the image's `lib/`, the DDK's
+GLES (not llvmpipe), first run fullscreen at 1280x720. Not yet run: the stock
+bookworm card, the extractor from inside the DBP, and a frame-time comparison of the
+GCC 12 binary against the trixie GCC 14 build.
