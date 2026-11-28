@@ -3,7 +3,13 @@
 The numbered reports are a record of what happened. This file is the opposite: a live queue,
 rewritten as things land. If it disagrees with a report, this file is newer.
 
-Last revised **2026-10-18, night**: **The stock-vs-optimised comparison is measured in all three tiers (report 12): the whole fork is −64% to −67% frame time in one process (Tier 1), −63% to −65% against a separately built stock binary (Tier 2), and a stock build at upstream settings falls short of its own 20 fps cap where the shipped build holds 30 (Tier 3).** Tier 1 in real play remains (section 0). Before that, 2026-10-18: **the open task was the stock-vs-optimised comparison.** Every
+Last revised **2026-11-28**: **the open task is delivery** (section D). The game ships as a .deb for
+trixie (`package.sh`, confirmed on the device 2026-11-19) and now as a DBP for the Pyra app store
+(`package-dbp.sh`), built in a bookworm image so one package runs on the stock card and on trixie.
+The DBP runs on the trixie card; what is left before publishing is in section D. Performance work
+(sections 0-4) is unchanged since 2026-10-18.
+
+Before that, last revised **2026-10-18, night**: **The stock-vs-optimised comparison is measured in all three tiers (report 12): the whole fork is −64% to −67% frame time in one process (Tier 1), −63% to −65% against a separately built stock binary (Tier 2), and a stock build at upstream settings falls short of its own 20 fps cap where the shipped build holds 30 (Tier 3).** Tier 1 in real play remains (section 0). Before that, 2026-10-18: **the open task was the stock-vs-optimised comparison.** Every
 gain in reports 8 and 11 was measured one change at a time, against whatever was shipped that day. Nobody has
 measured the whole fork against a stock Ship of Harkinian in one design. The README's "What they bought"
 table says so, and the only cumulative figure it can give is a three-link chain (Market 33.4 → 23.8 ms at
@@ -231,6 +237,44 @@ call": removing 43% of GL calls saved 0.5%. Before that, §8.22–8.23: the asse
 (`gSettings.LeanResLookup`, **default 3**) is −12.1% of the Market frame and −15.1% at Hyrule Field,
 and −11.7% of render-thread CPU in real play. §8.21: the frame is the render thread *computing*, not
 waiting on the GPU.
+
+## D — Delivery: the .deb and the DBP (open, 2026-11-28)
+
+The store is pyra-handheld.com/repo/apps; it takes DBPs. How the packages are built is in
+[TESTING.md §8](TESTING.md); why each piece is there is in the headers of `scripts/pyra/package.sh`
+and `scripts/pyra/package-dbp.sh`.
+
+**Done:**
+- .deb for trixie (`afac8201b`), installed and confirmed on the device 2026-11-19.
+- Bookworm build image (`PYRA_DEBIAN=bookworm`, `8e31481e0`): GCC 12, max GLIBC_2.34 / GLIBCXX_3.4.30,
+  no executable stack.
+- DBP (`6657fc2ad`): portable bookworm build; `lib/` carries libzip4, libtinyxml2-9, libspdlog1.10,
+  libfmt9 and the 0.5 WSEGL with its double close NOPed. Checked 2026-11-28 on the trixie card (13.8)
+  from dbp's menu wrapper: bundled libraries and the fixed WSEGL loaded from the image, GLES from the
+  DDK, title screen drawn, data in `/dragonbox/appdata/soh-pyra`.
+- First run starts fullscreen at 1280x720 (`19e7b0609`). Before, a fresh install opened a 640x480
+  window, which the 0.5x default rendered at 320x240. This changes the .deb's first run too.
+
+**Left, in order:**
+1. **The extractor inside the DBP** (needs the owner: two "Yes" prompts). Remove
+   `/dragonbox/appdata/soh-pyra/oot.o2r`, put the ROM in that folder, start from the menu. It runs
+   ZAPD against `assets/` in the read-only image and writes `oot.o2r` to the union dir; neither has
+   been exercised yet.
+2. **The stock bookworm card.** The point of the bookworm build. Install the DBP as TESTING §8.1
+   says and repeat the trixie check, plus sound and controls on the stock image.
+3. **GCC 12 against GCC 14.** The DBP's binary is GCC 12; every figure in the README is GCC 14
+   (trixie). mupen64 measured GCC 12 at +1.7% frame time. The DBP runs on the trixie card, so a
+   two-binary launch A/B (report 12's Tier 2 method, with its launch null) prices it. If it costs,
+   mupen64-performance-enhancement's `Dockerfile.gcc14` (GCC 14 on bookworm) is the fix.
+4. **Release:** tag `pyra-v*`, rebuild both packages from the tag (the version comes from
+   `git describe`), attach them to the GitHub release. Push first; the branch is ahead of origin.
+5. **Store listing:** licence category Need-Data, a screenshot (`teasers/preview01.png` and
+   `X-DBP-Screenshot` in `default.desktop`), a forum thread, the upstream and fork URLs. Upstream
+   SoH has no licence file, and the listing asks for one; the bundled MIT licences cover
+   libultraship, ZAPDTR and OTRExporter only. Uploading needs a pyra-handheld.com account.
+
+**Known gaps, not blockers:** neither package pins the CPU at 750 MHz as `pyra-soh` does (the README's
+30 fps figures are at 750), and saves are not shared between the .deb and the DBP.
 
 ## 0 — Stock vs optimised: one comparison of the whole fork (open, 2026-10-18)
 

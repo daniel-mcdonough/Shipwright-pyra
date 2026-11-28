@@ -24,8 +24,9 @@ The port spans three repositories:
 - **A steady 30 fps with the CPU locked at 750 MHz.** OpenGL work has been split out and now runs
   on a second core. This lowers per-core load, which lets the Pyra run at a lower clock.
 - **Settings tuned for the Pyra on first launch.** It renders at 640×360, the frame rate is capped at 30,
-  VSync is off, MSAA is off (GLES2 has none) and textures use bilinear filtering. These are written
-  only when the setting is missing, so you can change them in the game menu.
+  VSync is off, MSAA is off (GLES2 has none), textures use bilinear filtering, and the game starts
+  fullscreen at the panel's 1280×720. These are written only when the setting is missing, so you can
+  change them in the game menu.
 - **Faster rendering with no visual change.** Draw calls, asset lookups, frame interpolation and GL
   state handling were each reworked.
 - **Saves you can trust.** Every save is written to a temporary file, read back and compared, synced
@@ -64,15 +65,33 @@ See [Architectural changes](#architectural-changes-and-what-they-bought) for wha
 
 ## Getting started
 
-Prebuilt archives come from the `pyra` workflow (`soh-pyra.tar.gz`, on the
-Releases page for `pyra-v*` tags, or as a CI artifact). The binary does not contain the PowerVR
-driver. It loads the copy already installed on your Pyra at `/opt/omap5-sgx-ddk-um-linux/lib`. The
-build is for Debian 13 (trixie) only. You also need your own legally dumped ROM
-([supported versions](docs/supportedHashes.json)).
+You need your own legally dumped ROM ([supported versions](docs/supportedHashes.json)). None of the
+packages contain the PowerVR driver. They use the copy already installed on your Pyra at
+`/opt/omap5-sgx-ddk-um-linux/lib`. There are three ways to install:
 
-1. **Prepare the Pyra.** The game needs Debian 13 (trixie) with a working desktop and GPU. The
-   stock bookworm image cannot run it, because the binary is built against trixie's libraries. The
-   official trixie image needs some fixes first, and
+| Package | Runs on | Install | Saves and config |
+|---|---|---|---|
+| **DBP** `soh-pyra_<version>.dbp` | Stock bookworm and trixie | Copy into `/dragonbox/packages` (or the Pyra app store, once it is published there) | `/dragonbox/appdata/soh-pyra` |
+| **.deb** `soh-pyra_<version>_armhf.deb` | Trixie only | `sudo apt install ./soh-pyra_<version>_armhf.deb`; apt pulls in the libraries | `~/.local/share/soh` |
+| **Archive** `soh-pyra.tar.gz` | Trixie only | By hand, steps below | The folder you unpack it to |
+
+The DBP and the .deb are built by `scripts/pyra/package-dbp.sh` and `scripts/pyra/package.sh`
+([TESTING.md §8](docs/pyra/TESTING.md)). They are not attached to a release yet. The archive comes
+from the `pyra` workflow (on the Releases page for `pyra-v*` tags, or as a CI artifact). The two
+packages keep separate saves.
+
+**The DBP** carries the libraries trixie lacks and its own copy of the SGX descriptor fix (below),
+so it needs none of the trixie preparation. It has been checked on trixie. A check on the stock
+bookworm card is still owed. On first launch, put your ROM in `/dragonbox/appdata/soh-pyra` and the
+game offers to make `oot.o2r` from it, or pick the ROM when it asks. Start it from the menu. Neither
+package pins the CPU at 750 MHz the way `pyra-soh` does (step 5).
+
+**The .deb and the archive** need the trixie preparation in step 1. The .deb replaces steps 2 to 4:
+start it from the menu or as `soh`.
+
+1. **Prepare the Pyra.** The trixie builds need Debian 13 (trixie) with a working desktop and GPU.
+   The stock bookworm image cannot run them, because they are built against trixie's libraries (use
+   the DBP there). The official trixie image needs some fixes first, and
    [dragonbox-pyra](https://github.com/daniel-mcdonough/dragonbox-pyra) applies all of them. Its
    `docs/fixes.md` explains the numbered fixes. The descriptor fix is explained in this repository,
    in [report 10 §10.7](docs/pyra/10-save-file-corruption.md). The game itself does not depend on
