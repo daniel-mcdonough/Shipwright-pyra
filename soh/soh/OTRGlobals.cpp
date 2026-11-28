@@ -330,6 +330,14 @@ static void ApplyPyraDefaults() {
         CVarSetInteger(CVAR_SETTING("AutoCaptureMouse"), 0);
     }
 
+    // libultraship's first-run window is a 640x480 desktop window, which the 0.5x above turns into
+    // 320x240. Start fullscreen on the 1280x720 panel instead, as every measurement ran.
+    if (!conf->Contains("Window.Fullscreen.Enabled")) {
+        conf->SetBool("Window.Fullscreen.Enabled", true);
+        conf->SetInt("Window.Fullscreen.Width", 1280);
+        conf->SetInt("Window.Fullscreen.Height", 720);
+    }
+
     // Persist immediately rather than waiting for a clean shutdown, so the
     // values are visible in the settings menu on this first run and survive a
     // crash or a kill.
