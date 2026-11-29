@@ -1032,7 +1032,9 @@ mirror). Its header says what goes into `lib/` and why.
 
 Installing on a card by hand: copy the file to `/dragonbox/packages/.soh-pyra.dbp`,
 `mv` it to `soh-pyra.dbp`, then `sudo systemctl restart dbpd` (it only scans at
-start). Never overwrite a DBP while it's mounted (game running): that killed a
+start). Upgrading to a file with another name (`soh-pyra_<version>.dbp`): delete the
+old one and restart dbpd first, or two files register the same package Id. Appdata
+is untouched either way. Never overwrite a DBP while it's mounted (game running): that killed a
 running game in the mupen64 project. The menu entry and `/usr/local/games/soh-pyra.launch`
 appear after the restart. Data lives in `/dragonbox/appdata/soh-pyra`; a ROM put
 there is offered by the extractor on first run ("ROMs found in application
