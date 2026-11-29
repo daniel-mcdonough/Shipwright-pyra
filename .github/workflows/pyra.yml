@@ -16,7 +16,11 @@ on:
   push:
     branches: [feature/pyra-port]
     tags: ['pyra-v*']
+    # A docs-only push doesn't need a 30-minute armhf build. GitHub doesn't apply path
+    # filters to tag pushes, so a release always builds and packs the current README.
+    paths-ignore: ['docs/**', '**.md']
   pull_request:
+    paths-ignore: ['docs/**', '**.md']
   workflow_dispatch:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
