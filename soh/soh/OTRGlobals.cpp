@@ -293,11 +293,13 @@ static void ApplyPyraDefaults() {
         return !conf->Contains(std::string("CVars.") + cvar);
     };
 
-    // 0.5x of the 1280x720 panel is 640x360. Going from 1.0x to 0.5x was worth
-    // about +75% (report 7). Below that the return is small: 0.5x -> 0.25x buys
-    // only 5-6% (report 8 section 8.19), so this is the knee, not a halfway point.
+    // Native 1280x720. 0.5x was the default while rendering shared the game's
+    // core (report 7 measured +75% for it then). With the GL thread the extra
+    // pixels land on the second core: at 750 MHz, 1.0x adds 1-2 ms of GPU time
+    // a frame but no measurable missed frames in real play at the Market or
+    // Death Mountain Trail (report 8 section 8.56).
     if (unset(CVAR_INTERNAL_RESOLUTION)) {
-        CVarSetFloat(CVAR_INTERNAL_RESOLUTION, 0.5f);
+        CVarSetFloat(CVAR_INTERNAL_RESOLUTION, 1.0f);
     }
 
     // InterpolationFPS defaults to 20 because OoT renders natively at 20 and SoH

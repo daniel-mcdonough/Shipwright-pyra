@@ -23,7 +23,7 @@ The port spans three repositories:
 
 - **A steady 30 fps with the CPU locked at 750 MHz.** OpenGL work has been split out and now runs
   on a second core. This lowers per-core load, which lets the Pyra run at a lower clock.
-- **Settings tuned for the Pyra on first launch.** It renders at 640×360, the frame rate is capped at 30,
+- **Settings tuned for the Pyra on first launch.** It renders at native resolution (1.0×), the frame rate is capped at 30,
   VSync is off, MSAA is off (GLES2 has none), textures use bilinear filtering, and the game starts
   fullscreen at the panel's 1280×720. These are written only when the setting is missing, so you can
   change them in the game menu.
@@ -224,7 +224,7 @@ They measure different things (frame time, render-thread CPU, window CPU), so **
 | **Bilinear texture filtering by default** instead of three-point | Three-point costs three fetches plus ALU per pixel in the shader; on this content bilinear looks the same at 3× zoom | With the rest of the fork on: −19 to −36% frame time at 1250 MHz, −5 to −24% at 750 MHz, depending on the scene (report 12 §12.3, read across runs). Largest at Hyrule Field |
 | **Allocation-free hot paths** (`LeanTexLoad`, `LeanCVar`, `LeanGeom`, `LeanCosmetics`) | Heap allocations per frame | −1% to −5% each. Allocations per frame 3,202 → 178 across these and the caches above |
 | **Blend off for the present pass** (`LeanPresent`) | The final full-screen blit does not need blending | −0.32 ms of GPU time per frame (−14% of that pass) |
-| **640×360 internal resolution** by default | Halving each axis quarters the pixels the GPU fills | ~+75% fps (16.4 → 28.7) against 1280×720. An early, noisier measurement taken before audio moved off the CPU, so indicative only |
+| ~~**640×360 internal resolution** by default~~ (dropped 2026-11-29) | Halving each axis quarters the pixels the GPU fills | Was ~+75% fps against 1280×720 before the GL thread. Since then 1280×720 costs no measurable missed frames in real play at 750 MHz, so the default is native again (report 8 §8.56) |
 | **Verified, synced saves** (SaveManager, libultraship `Config::Save`) | Saves were being silently corrupted, and `global.sav` was written over the live file | Safety, not speed. A full save with both syncs takes 38 ms |
 
 Every Lean change is a `gSettings.Lean*` setting, on by default. Set it to 0 in

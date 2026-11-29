@@ -9,6 +9,11 @@ trixie (`package.sh`, confirmed on the device 2026-11-19) and now as a DBP for t
 The DBP runs on the trixie card, and 0.2.1-rc1 is out to a tester; what is left is in section D. Performance work
 (sections 0-4) is unchanged since 2026-10-18.
 
+2026-11-29: **the internal resolution default is back to 1.0× (§8.56).** At 750 MHz with the GL thread, 1.0× adds
+1-2 ms of GPU time a frame (Hyrule Field +4.7% frame period, Market nothing) and no measurable missed frames in real
+play at the Market (−0.17 points, MDE 0.51) or Death Mountain Trail (+0.08, MDE 0.41). Existing configs keep 0.5. Watts
+not measured.
+
 Before that, last revised **2026-10-18, night**: **The stock-vs-optimised comparison is measured in all three tiers (report 12): the whole fork is −64% to −67% frame time in one process (Tier 1), −63% to −65% against a separately built stock binary (Tier 2), and a stock build at upstream settings falls short of its own 20 fps cap where the shipped build holds 30 (Tier 3).** Tier 1 in real play remains (section 0). Before that, 2026-10-18: **the open task was the stock-vs-optimised comparison.** Every
 gain in reports 8 and 11 was measured one change at a time, against whatever was shipped that day. Nobody has
 measured the whole fork against a stock Ship of Harkinian in one design. The README's "What they bought"

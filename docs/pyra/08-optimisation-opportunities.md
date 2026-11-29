@@ -4198,3 +4198,39 @@ the frame, the VT switch around a run), and the chain's watts against today's de
 30/750 and ~1 °C at §8.44's 7-9 °C per watt, against a second display path that takes the game out of the
 desktop. X's own window copy, the one unpriced extra, is GC320 work like the +0.043 W rotate-blit and is unlikely to
 change the answer. The probe and this section stay as the record if it is ever reopened.
+
+## 8.56 Internal resolution 1.0× is free since the GL thread: the default goes back to native (2026-11-29)
+
+The 0.5× default dates from report 7, when rendering shared the game's core and 1.0× → 0.5× was worth ~+75%.
+The owner set 1.0× on `pyra-test` (trixie, 0.2.0 .deb) and still saw 30 fps, but that card runs `ondemand` up
+to 1.5 GHz (neither package pins 750 MHz, NEXT.md D), so it was re-measured at the shipped clock. Tip
+`88a7afbd8`, `RenderThread` 2, every other setting at its shipped default.
+
+**Frozen fixtures, uncapped, 750 MHz pin, one process ABBA** (`bench.sh ab gSettings.InternalResolution 0.5
+1.0`, soak 58-60 °C; `fb=` confirmed 640×360 and 1280×720 in every segment):
+
+| 0.5× → 1.0× | Market (n=5) | Hyrule Field (n=6) |
+|---|---|---|
+| frame period | 17.8 ms, −342 µs (t −1.1, MDE 831): none | 11.9 ms, **+561 µs (+4.7%)**, t 4.7, MDE 305 |
+| swap (GPU fragment pass, §8.19) | 4.9 → 6.7 ms (+37%), t 8.9 | 4.9 → 6.0 ms (+23%), t 27.2 |
+| main + GL thread CPU | 20.0 ms, −517 µs (−2.6%) | 13.1 ms, −426 µs (−3.2%) |
+
+The extra pixels show up in the swap on the GL thread. At the Market the main thread (~15 ms) is
+the critical path and hides it; the lighter Field shows about half of it. Both stay far under 33.3 ms. CPU
+falls slightly at 1.0×, probably the GL thread blocking longer in the swap; not checked. The SGX DDK
+exposes no utilisation counter (`/proc/pvr` has only `nodes`, `queue` and `version`), so swap time remains
+the GPU proxy.
+
+**Real play, 30 fps cap, 750 MHz pin, owner playing** (watch mode, arms alternating every 300 frames,
+`slowpairs.py ... arm 0.5 1.0 750`):
+
+| frames over 40 ms | 0.5× | 1.0× | paired 1.0 − 0.5 |
+|---|---|---|---|
+| Market (22 pairs) | 0.56% | 0.39% | −0.17 points, t −0.72, MDE 0.51 |
+| Death Mountain Trail (21 pairs) | 0.90% | 0.99% | +0.08 points, t 0.43, MDE 0.41 |
+
+Render-thread CPU unchanged in both (Market −60 µs, MDE 280; Trail +181 µs, MDE 1351). No detectable cost at
+the two scenes that miss the most; any real one is under ~0.5 points. **The default is now 1.0×**
+(`ApplyPyraDefaults`). It fills only an unset key, so installs that already ran keep their 0.5. The Trail
+missed under 1% in both arms against §8.51's pooled 2.23%; one session cannot say whether that is the tip or
+the play. **Not measured: watts.** More GPU work per frame will cost some battery; thermcost would price it.

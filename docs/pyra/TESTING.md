@@ -39,6 +39,14 @@ archives, and a run that forgot the export stopped at a missing-o2r dialog. Two 
 | `~/soh-bench2` | the benchmark install. Work here. |
 | `~/soh-pyra` | **the owner's real install. Do not clobber it.** |
 
+**Setting up `~/soh-bench2` on a card that lacks it** (done on `pyra-test` 2026-11-29). The directory needs
+`oot.o2r`, a real `soh.o2r` and **an `assets/` folder, even an empty one**. `RunExtract` checks for
+`assets/` beside the binary on every launch, whether or not `oot.o2r` exists (`OTRGlobals.cpp`, "Extractor
+assets not found"). Without it the game shows that dialog and exits, and no `BENCH` lines are written. Take
+the archives from the owner's install, `~/.local/share/soh/` on a card where the game has been run (a
+hardlink costs nothing), and pass `SHIP_HOME=$PYRA_DIR` on the run line so the config cannot resolve
+anywhere else.
+
 Check the device is idle and note its temperature before trusting anything:
 
 ```sh
