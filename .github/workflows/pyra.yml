@@ -152,6 +152,8 @@ jobs:
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
-        gh release create "$GITHUB_REF_NAME" soh-pyra.tar.gz \
+        # Release candidates (pyra-v0.2.1-rc1) are pre-releases, so they never become "Latest".
+        pre=(); [[ "$GITHUB_REF_NAME" == *-rc* ]] && pre=(--prerelease)
+        gh release create "$GITHUB_REF_NAME" soh-pyra.tar.gz "${pre[@]}" \
           --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" \
           --notes "Ship of Harkinian for the DragonBox Pyra (Debian 13 trixie). Unpack to ~/soh-pyra and add your own ROM; see readme.txt for setup."

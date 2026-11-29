@@ -51,10 +51,11 @@ SOH_OTR="$REPO/soh.o2r"
 PKG_NAME=soh-pyra
 WORK="$REPO/build-dbp"
 STAGE="$WORK/stage"
-# Same version rule as package.sh: the pyra-v tag, plus git describe's suffix past it.
-VERSION="${1:-$(git -C "$REPO" describe --tags --always --match 'pyra-v*' 2>/dev/null | sed 's/^pyra-v//')}"
+# Same version rule as package.sh: the pyra-v tag, plus git describe's suffix past it,
+# with -rcN as ~rcN in the package and -rcN in the file name.
+VERSION="${1:-$(git -C "$REPO" describe --tags --always --match 'pyra-v*' 2>/dev/null | sed -e 's/^pyra-v//' -e 's/-rc\([0-9]*\)/~rc\1/')}"
 VERSION="${VERSION:-0.0.0}"
-OUT="$REPO/_packages/${PKG_NAME}_$VERSION.dbp"
+OUT="$REPO/_packages/${PKG_NAME}_${VERSION//\~/-}.dbp"
 
 WSEGL_DEB="${WSEGL_DEB:-$REPO/../pyra-packages-archive/packages.pyra-handheld.com/bookworm/dri3wsegl-pyra_0.5_armhf.deb}"
 WSEGL_SHA_STOCK=1b3fa32673ab4ebcb2b59c9d360102882cb3decae73a7eb3a83bab930dbf6a64

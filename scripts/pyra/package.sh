@@ -63,10 +63,14 @@ INSTALL_PREFIX="/usr/lib/$PKG_NAME"
 # it has to stay relative since the build happens inside the container at /src.
 OUT_DIR="_packages"
 
+# A release candidate tag (pyra-v0.2.1-rc1) becomes 0.2.1~rc1, which dpkg sorts
+# below 0.2.1; "-rc1" would be read as a Debian revision and sort above it, so
+# apt would never upgrade the candidate to the release. Git tags can't hold "~".
+# The file name keeps "-rc1": GitHub rewrites "~" in release asset names.
 # Drop the "pyra-v" tag prefix (see pyra-v0.2.0) rather than the dash-count
 # suffix git describe adds past the tag - Debian version syntax allows it fine
 # and it's useful: a package off an untagged commit is still traceable.
-VERSION="${PKG_VERSION:-$(git -C "$REPO" describe --tags --always --match 'pyra-v*' 2>/dev/null | sed 's/^pyra-v//')}"
+VERSION="${PKG_VERSION:-$(git -C "$REPO" describe --tags --always --match 'pyra-v*' 2>/dev/null | sed -e 's/^pyra-v//' -e 's/-rc\([0-9]*\)/~rc\1/')}"
 VERSION="${VERSION:-0.0.0}"
 
 [[ -f "$BIN" ]] || {
@@ -136,7 +140,7 @@ Description: Ship of Harkinian, packaged for the DragonBox Pyra
 EOF
 
 mkdir -p "/src/$OUT_DIR"
-OUT="/src/$OUT_DIR/${PKG_NAME}_${VERSION}_${ARCH}.deb"
+OUT="/src/$OUT_DIR/${PKG_NAME}_${VERSION//\~/-}_${ARCH}.deb"
 dpkg-deb --root-owner-group --build "$STAGE" "$OUT"
 echo "built: $OUT"
 SCRIPT
