@@ -256,10 +256,10 @@ and `scripts/pyra/package-dbp.sh`.
   window, which the 0.5x default rendered at 320x240. This changes the .deb's first run too.
 
 **Left, in order:**
-1. **The extractor inside the DBP** (needs the owner: two "Yes" prompts). Remove
-   `/dragonbox/appdata/soh-pyra/oot.o2r`, put the ROM in that folder, start from the menu. It runs
-   ZAPD against `assets/` in the read-only image and writes `oot.o2r` to the union dir; neither has
-   been exercised yet.
+1. ~~**The extractor inside the DBP.**~~ **Done 2026-11-28** with 0.2.1-rc1 on the trixie card: the
+   owner picked the ROM in the zenity dialog (zenity 4.1.90, with the DBP's `lib/` on
+   `LD_LIBRARY_PATH`, no crash); ZAPD read `assets/` from the read-only image and `oot.o2r` landed in
+   appdata. Not yet tried: a ROM placed in appdata (the "ROMs found" prompt).
 2. **The stock bookworm card.** The point of the bookworm build. Install the DBP as TESTING §8.1
    says and repeat the trixie check, plus sound and controls on the stock image.
 3. **GCC 12 against GCC 14.** The DBP's binary is GCC 12; every figure in the README is GCC 14

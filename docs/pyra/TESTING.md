@@ -1042,6 +1042,7 @@ directory").
 
 Checked 2026-11-28 on the trixie card (13.8): runs from the menu wrapper with the
 four bundled libraries and the fixed WSEGL loaded from the image's `lib/`, the DDK's
-GLES (not llvmpipe), first run fullscreen at 1280x720. Not yet run: the stock
-bookworm card, the extractor from inside the DBP, and a frame-time comparison of the
-GCC 12 binary against the trixie GCC 14 build.
+GLES (not llvmpipe), first run fullscreen at 1280x720. 0.2.1-rc1, same card: the
+extractor from inside the DBP, ROM picked in the zenity dialog, wrote `oot.o2r` to
+appdata and the game started. Not yet run: the stock bookworm card, and a frame-time
+comparison of the GCC 12 binary against the trixie GCC 14 build.
