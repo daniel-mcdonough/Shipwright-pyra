@@ -6,7 +6,7 @@ rewritten as things land. If it disagrees with a report, this file is newer.
 Last revised **2026-11-28**: **the open task is delivery** (section D). The game ships as a .deb for
 trixie (`package.sh`, confirmed on the device 2026-11-19) and now as a DBP for the Pyra app store
 (`package-dbp.sh`), built in a bookworm image so one package runs on the stock card and on trixie.
-The DBP runs on the trixie card; what is left before publishing is in section D. Performance work
+The DBP runs on the trixie card, and 0.2.1-rc1 is out to a tester; what is left is in section D. Performance work
 (sections 0-4) is unchanged since 2026-10-18.
 
 Before that, last revised **2026-10-18, night**: **The stock-vs-optimised comparison is measured in all three tiers (report 12): the whole fork is −64% to −67% frame time in one process (Tier 1), −63% to −65% against a separately built stock binary (Tier 2), and a stock build at upstream settings falls short of its own 20 fps cap where the shipped build holds 30 (Tier 3).** Tier 1 in real play remains (section 0). Before that, 2026-10-18: **the open task was the stock-vs-optimised comparison.** Every
@@ -266,8 +266,10 @@ and `scripts/pyra/package-dbp.sh`.
    (trixie). mupen64 measured GCC 12 at +1.7% frame time. The DBP runs on the trixie card, so a
    two-binary launch A/B (report 12's Tier 2 method, with its launch null) prices it. If it costs,
    mupen64-performance-enhancement's `Dockerfile.gcc14` (GCC 14 on bookworm) is the fix.
-4. **Release:** tag `pyra-v*`, rebuild both packages from the tag (the version comes from
-   `git describe`), attach them to the GitHub release. Push first; the branch is ahead of origin.
+4. **Release:** `pyra-v0.2.1-rc1` is out as a GitHub pre-release (2026-11-28) with the DBP, the
+   .deb and CI's tarball, for a tester on the owner's r8 image. Its notes ask for the image, whether
+   the game started, extraction, controls and sound. Next: act on that report, then tag `pyra-v0.2.1`
+   and rebuild both packages from it (`-rcN` tags package as `~rcN`, so apt upgrades to the release).
 5. **Store listing:** licence category Need-Data, a screenshot (`teasers/preview01.png` and
    `X-DBP-Screenshot` in `default.desktop`), a forum thread, the upstream and fork URLs. Upstream
    SoH has no licence file, and the listing asks for one; the bundled MIT licences cover
