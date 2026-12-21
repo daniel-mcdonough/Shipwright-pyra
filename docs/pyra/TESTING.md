@@ -1021,18 +1021,22 @@ that's game data this package can't ship or produce on its own.
 
 ### 8.1 The DBP (Pyra app store)
 
-The store (pyra-handheld.com/repo/apps) takes DBPs, and the stock card is bookworm,
-which can't load the trixie binary above (GLIBC_2.38, trixie SONAMEs). So the DBP is
-a third build: the bookworm image, and *portable* - a DBP has no fixed install path,
-so `soh.elf` reads `soh.o2r` and `assets/` beside itself (`/proc/self/exe`), and
-the launcher points `SHIP_HOME` at the package's appdata.
+The store (pyra-handheld.com/repo/apps) takes DBPs. Since 2026-12-21 the DBP is a
+trixie build, like the .deb, but *portable* - a DBP has no fixed install path, so
+`soh.elf` reads `soh.o2r` and `assets/` beside itself (`/proc/self/exe`), and the
+launcher points `SHIP_HOME` at the package's appdata. The `pyra` workflow builds it
+(and the .deb) on every push.
 
 ```sh
-PYRA_DEBIAN=bookworm ./scripts/pyra/build.sh image          # once
-PYRA_DEBIAN=bookworm ./scripts/pyra/build.sh configure -DNON_PORTABLE=OFF
-PYRA_DEBIAN=bookworm ./scripts/pyra/build.sh build -j"$(nproc)"
+./scripts/pyra/build.sh image                               # once
+./scripts/pyra/build.sh configure -DNON_PORTABLE=OFF
+./scripts/pyra/build.sh build -j"$(nproc)"
 ./scripts/pyra/package-dbp.sh             # writes _packages/soh-pyra_<version>.dbp
 ```
+
+Up to 0.2.1-rc2 the DBP was a bookworm build (glibc 2.36, bookworm SONAMEs in
+`lib/`) meant to run on the stock bookworm card as well; it was only ever checked
+on trixie. `PYRA_DEBIAN=bookworm` on all four commands still builds it, untested.
 
 `package-dbp.sh` needs `soh.o2r` (as above) and the stock bookworm
 `dri3wsegl-pyra_0.5_armhf.deb` (`WSEGL_DEB=`; it's in the packages.pyra-handheld.com
@@ -1048,10 +1052,9 @@ appear after the restart. Data lives in `/dragonbox/appdata/soh-pyra`; a ROM put
 there is offered by the extractor on first run ("ROMs found in application
 directory").
 
-Checked 2026-11-28 on the trixie card (13.8): runs from the menu wrapper with the
+The checks below were of the bookworm build. Checked 2026-11-28 on the trixie card (13.8): runs from the menu wrapper with the
 four bundled libraries and the fixed WSEGL loaded from the image's `lib/`, the DDK's
 GLES (not llvmpipe), first run fullscreen at 1280x720. 0.2.1-rc1, same card: the
 extractor from inside the DBP, ROM picked in the zenity dialog, wrote `oot.o2r` to
 appdata and the game started; so did a ROM copied into appdata, through the "ROMs
-found" route. Not yet run: the stock bookworm card, and a frame-time
-comparison of the GCC 12 binary against the trixie GCC 14 build.
+found" route. The trixie build has not been run on the device yet.

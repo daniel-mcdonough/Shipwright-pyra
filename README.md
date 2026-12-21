@@ -71,18 +71,16 @@ packages contain the PowerVR driver. They use the copy already installed on your
 
 | Package | Runs on | Install | Saves and config |
 |---|---|---|---|
-| **DBP** `soh-pyra_<version>.dbp` | Stock bookworm and trixie | Copy into `/dragonbox/packages` (or the Pyra app store, once it is published there) | `/dragonbox/appdata/soh-pyra` |
+| **DBP** `soh-pyra_<version>.dbp` | Trixie (the stock bookworm image is not supported for now) | Copy into `/dragonbox/packages` (or the Pyra app store, once it is published there) | `/dragonbox/appdata/soh-pyra` |
 | **.deb** `soh-pyra_<version>_armhf.deb` | Trixie only | `sudo apt install ./soh-pyra_<version>_armhf.deb`; apt pulls in the libraries | `~/.local/share/soh` |
 | **Archive** `soh-pyra.tar.gz` | Trixie only | By hand, steps below | The folder you unpack it to |
 
 The DBP and the .deb are built by `scripts/pyra/package-dbp.sh` and `scripts/pyra/package.sh`
-([TESTING.md §8](docs/pyra/TESTING.md)). They are not attached to a release yet. The archive comes
-from the `pyra` workflow (on the Releases page for `pyra-v*` tags, or as a CI artifact). The two
-packages keep separate saves.
+([TESTING.md §8](docs/pyra/TESTING.md)), and all three come from the `pyra` workflow: on the
+Releases page for `pyra-v*` tags, or as CI artifacts. The two packages keep separate saves.
 
-**The DBP** carries the libraries trixie lacks and its own copy of the SGX descriptor fix (below),
-so it needs none of the trixie preparation. It has been checked on trixie. A check on the stock
-bookworm card is still owed. On first launch, put your ROM in `/dragonbox/appdata/soh-pyra` and the
+**The DBP** carries the libraries a stock trixie image doesn't install and its own copy of the SGX
+descriptor fix (below), so it needs none of the trixie preparation. On first launch, put your ROM in `/dragonbox/appdata/soh-pyra` and the
 game offers to make `oot.o2r` from it, or pick the ROM when it asks. Start it from the menu. Neither
 package pins the CPU at 750 MHz the way `pyra-soh` does (step 5).
 

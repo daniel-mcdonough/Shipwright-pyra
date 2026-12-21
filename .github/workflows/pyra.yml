@@ -1,5 +1,6 @@
 name: pyra
-# Cross-builds soh.elf for the DragonBox Pyra and packages it with soh.o2r.
+# Cross-builds soh.elf for the DragonBox Pyra and packages it as a tarball, a .deb
+# and a DBP, all for trixie. A pyra-v* tag publishes the three as a release.
 #
 # The game links the PowerVR SGX driver's libGLESv2.so.1 (see the PYRA block in
 # CMakeLists.txt), so the linker needs the driver at build time. The release
@@ -87,14 +88,32 @@ jobs:
         path: soh.o2r
         retention-days: 3
 
+  # Two builds of the same tree, in parallel. portable (build-pyra, NON_PORTABLE off)
+  # finds its data beside soh.elf: the tarball and the DBP. deb (build-pyra-release)
+  # is NON_PORTABLE with the .deb's install prefix; see scripts/pyra/package.sh.
+  # Both are trixie builds. The bookworm DBP (package-dbp.sh PYRA_DEBIAN=bookworm)
+  # is not built here.
   build-pyra:
     needs: generate-soh-otr
     runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        include:
+        - variant: portable
+          dir: build-pyra
+          configure: ''
+        - variant: deb
+          dir: build-pyra-release
+          configure: -DNON_PORTABLE=ON -DCMAKE_INSTALL_PREFIX=/usr/lib/soh-pyra
+    env:
+      PYRA_BUILD_DIR: ${{ matrix.dir }}
     steps:
     - name: Git Checkout
       uses: actions/checkout@v6
       with:
         submodules: recursive
+        # The package version is git describe against the pyra-v* tags.
+        fetch-depth: 0
     - name: Fetch PowerVR driver (link-time only)
       env:
         DDK_URL: ${{ vars.PYRA_DDK_DEB_URL }}
@@ -112,34 +131,55 @@ jobs:
     - name: Build cross container
       run: ./scripts/pyra/build.sh image
     - name: Configure
-      run: ./scripts/pyra/build.sh configure
+      # Unquoted on purpose: matrix.configure is a list of -D flags.
+      run: ./scripts/pyra/build.sh configure ${{ matrix.configure }}
     - name: Build
       run: ./scripts/pyra/build.sh build
     - name: Check the driver is linked, not bundled
       run: |
-        readelf -d build-pyra/soh/soh.elf | tee "$RUNNER_TEMP/dyn.txt"
+        readelf -d "$PYRA_BUILD_DIR/soh/soh.elf" | tee "$RUNNER_TEMP/dyn.txt"
         grep -q 'Shared library: \[libGLESv2.so.1\]' "$RUNNER_TEMP/dyn.txt"
         grep -q '/opt/omap5-sgx-ddk-um-linux/lib' "$RUNNER_TEMP/dyn.txt"
     - name: Download soh.o2r
       uses: actions/download-artifact@v7
       with:
         name: pyra-soh.o2r
-        path: build-pyra/soh
-    - name: Package
+        # The repo root, where package.sh and package-dbp.sh look for it.
+        path: .
+
+    - name: Package tarball
+      if: matrix.variant == 'portable'
       run: |
-        mkdir -p soh-pyra/assets/xml
-        cp build-pyra/soh/soh.elf build-pyra/soh/soh.o2r soh-pyra/
+        mkdir -p soh-pyra/assets/xml _packages
+        cp "$PYRA_BUILD_DIR/soh/soh.elf" soh.o2r soh-pyra/
         # The in-game extractor reads these next to soh.elf to make oot.o2r from
         # the player's ROM on the Pyra (same layout as CMakeLists.txt install()).
         cp -r soh/assets/extractor/. soh-pyra/assets/
         cp -r soh/assets/xml/. soh-pyra/assets/xml/
         cp README.md soh-pyra/readme.txt
-        tar -czf soh-pyra.tar.gz soh-pyra
-    - name: Upload build
+        tar -czf _packages/soh-pyra.tar.gz soh-pyra
+    - name: Package DBP
+      if: matrix.variant == 'portable'
+      env:
+        # package-dbp.sh patches the double close out of this driver build (see its
+        # header) and checks the result's sha256; this checks the download.
+        WSEGL_URL: https://packages.pyra-handheld.com/bookworm/dri3wsegl-pyra_0.5_armhf.deb
+        WSEGL_SHA256: ebae6d34e6d19eb0e96f5593abf1f6d16202c683b5f14c3ae1afe76dc28f0972
+      run: |
+        command -v magick >/dev/null || command -v convert >/dev/null \
+          || { sudo apt-get update && sudo apt-get install -y --no-install-recommends imagemagick; }
+        curl -fsSL --retry 3 -o "$RUNNER_TEMP/wsegl.deb" "$WSEGL_URL"
+        echo "$WSEGL_SHA256  $RUNNER_TEMP/wsegl.deb" | sha256sum -c -
+        WSEGL_DEB="$RUNNER_TEMP/wsegl.deb" ./scripts/pyra/package-dbp.sh
+    - name: Package .deb
+      if: matrix.variant == 'deb'
+      run: ./scripts/pyra/package.sh
+    - name: Upload packages
       uses: actions/upload-artifact@v7
       with:
-        name: soh-pyra
-        path: soh-pyra.tar.gz
+        name: soh-pyra-${{ matrix.variant }}
+        path: _packages/*
+        if-no-files-found: error
 
   release:
     if: startsWith(github.ref, 'refs/tags/pyra-v')
@@ -148,16 +188,20 @@ jobs:
     permissions:
       contents: write
     steps:
-    - name: Download build
+    - name: Download packages
       uses: actions/download-artifact@v7
       with:
-        name: soh-pyra
+        pattern: soh-pyra-*
+        merge-multiple: true
     - name: Publish release
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
         # Release candidates (pyra-v0.2.1-rc1) are pre-releases, so they never become "Latest".
         pre=(); [[ "$GITHUB_REF_NAME" == *-rc* ]] && pre=(--prerelease)
-        gh release create "$GITHUB_REF_NAME" soh-pyra.tar.gz "${pre[@]}" \
+        gh release create "$GITHUB_REF_NAME" soh-pyra.tar.gz soh-pyra_*.deb soh-pyra_*.dbp "${pre[@]}" \
           --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" \
-          --notes "Ship of Harkinian for the DragonBox Pyra (Debian 13 trixie). Unpack to ~/soh-pyra and add your own ROM; see readme.txt for setup."
+          --notes "Ship of Harkinian for the DragonBox Pyra, built for Debian 13 trixie (not tested on the stock bookworm image). Three ways to install, each needing your own ROM on first run:
+        - soh-pyra_<version>.dbp: copy to /dragonbox/packages and restart dbpd; data stays in /dragonbox/appdata/soh-pyra.
+        - soh-pyra_<version>_armhf.deb: sudo apt install ./soh-pyra_<version>_armhf.deb, then run soh; data in ~/.local/share/soh.
+        - soh-pyra.tar.gz: unpack to ~/soh-pyra; see readme.txt."

@@ -5,7 +5,8 @@ rewritten as things land. If it disagrees with a report, this file is newer.
 
 Last revised **2026-11-28**: **the open task is delivery** (section D). The game ships as a .deb for
 trixie (`package.sh`, confirmed on the device 2026-11-19) and now as a DBP for the Pyra app store
-(`package-dbp.sh`), built in a bookworm image so one package runs on the stock card and on trixie.
+(`package-dbp.sh`). 2026-12-21: bookworm is dropped for now (most players run trixie), the DBP is a
+trixie build, and CI builds and releases the tarball, the .deb and the DBP.
 The DBP runs on the trixie card, and 0.2.1-rc1 is out to a tester; what is left is in section D. Performance work
 (sections 0-4) is unchanged since 2026-10-18.
 
@@ -266,9 +267,10 @@ and `scripts/pyra/package-dbp.sh`.
    `LD_LIBRARY_PATH`, no crash); ZAPD read `assets/` from the read-only image and `oot.o2r` landed in
    appdata. The other route works too: a ROM copied into `/dragonbox/appdata/soh-pyra/` is found
    by the scan (OTRGlobals PS_LOCAL), extracted, and ends on "All files have been processed".
-2. **The stock bookworm card.** The point of the bookworm build. Install the DBP as TESTING §8.1
+2. **The stock bookworm card.** Deferred 2026-12-21: the DBP is now a trixie build, so this only
+   applies if `PYRA_DEBIAN=bookworm` comes back. The point of the bookworm build. Install the DBP as TESTING §8.1
    says and repeat the trixie check, plus sound and controls on the stock image.
-3. **GCC 12 against GCC 14.** The DBP's binary is GCC 12; every figure in the README is GCC 14
+3. **GCC 12 against GCC 14.** Moot while the DBP is a trixie (GCC 14) build. The bookworm DBP's binary is GCC 12; every figure in the README is GCC 14
    (trixie). mupen64 measured GCC 12 at +1.7% frame time. The DBP runs on the trixie card, so a
    two-binary launch A/B (report 12's Tier 2 method, with its launch null) prices it. If it costs,
    mupen64-performance-enhancement's `Dockerfile.gcc14` (GCC 14 on bookworm) is the fix.

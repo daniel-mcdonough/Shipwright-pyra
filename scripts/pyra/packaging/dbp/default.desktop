@@ -17,4 +17,4 @@ Exec=soh-pyra.launch
 Version=@VERSION@
 Appdata=soh-pyra
 Icon=icon.png
-SysDependency=libsdl2-2.0-0;libpng16-16;zlib1g;libbz2-1.0;libogg0;libvorbisfile3;libopusfile0;libssl3;omap5-sgx-ddk-um-linux
+SysDependency=@SYSDEP@

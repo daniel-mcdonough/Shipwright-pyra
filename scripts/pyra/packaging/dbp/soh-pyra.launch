@@ -12,7 +12,7 @@ HERE="${DBP_IMAGE_DIR:-$(cd "$(dirname "$0")" && pwd)}"
 DATA="${DBP_UNION_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/soh-pyra}"
 
 # dbp-run's run_script already adds lib/ (/etc/dbp/run_script); this is for unpacked
-# runs. lib/ holds the bookworm libraries trixie doesn't have, and the SGX window
+# runs. lib/ holds the libraries a stock image doesn't install, and the SGX window
 # system with its double close removed (package-dbp.sh).
 case ":$LD_LIBRARY_PATH:" in
   *":$HERE/lib:"*) ;;
